@@ -1,5 +1,5 @@
 ---
-sidebar_position: 5
+sidebar_position: 1
 title: "HTTP Framer Desync"
 authors: [shubham]
 ---
@@ -104,6 +104,8 @@ I handled `/one` but never **removed** it. So when chunk 2 arrived, the server b
 
 **That is a desync:** the server's idea of where a request starts no longer matches where it really starts.
 
+![Buggy vs fixed buffer handling](/img/desync-buffer.svg)
+
 There was a second desync hiding in the `if`. If both requests arrive in **one** chunk, the `if` runs once, handles `/one`, and stops. `/two` sits in the buffer until some unrelated data shows up. If the server sent one response per request, responses would now be paired with the wrong requests (**response queue poisoning** — one user can receive another user's response).
 
 ---
@@ -149,32 +151,38 @@ Host: x
 
 ---
 
-## 5. From my bug to request smuggling
+## 5. Why this works: HTTP/1.1 has no message boundaries
 
-My bug was **one** server miscounting where a request ends.
+Every HTTP/1.1 request on a keep-alive connection is just bytes glued together. Nothing marks where one ends. The receiver works it out from the **headers**:
 
-Request smuggling is **two** servers — a front-end proxy and a backend — each counting correctly by their own rules, but with **different** rules. A simplified CL.TE example:
+| Signal | Meaning |
+|---|---|
+| `Content-Length: N` | body is exactly N bytes |
+| `Transfer-Encoding: chunked` | body is chunks, ends at `0\r\n\r\n` |
+| neither | no body, request ends at `\r\n\r\n` |
 
-```
-Attacker sends to the proxy:
+The RFC says if both `Content-Length` and `Transfer-Encoding` are present, chunked wins. Not every server follows that. And a proxy and a backend are usually **different software** written by different people.
 
-  POST / HTTP/1.1
-  Content-Length: 44
-  Transfer-Encoding: chunked
+Smuggling needs three things:
 
-  0
+1. **Two parsers** in a row (proxy, then backend) sharing one TCP connection.
+2. **A disagreement** on where one request ends. Duplicate headers, `Transfer-Encoding: xchunked`, whitespace tricks, anything one side tolerates and the other rejects.
+3. **A shared connection**, so leftover bytes from the attacker land in front of a victim's request.
 
-  GET /admin HTTP/1.1
-  ...
+Same idea as my bug. My server kept the wrong offset by accident. An attacker makes two servers keep different offsets on purpose.
 
-Proxy uses Content-Length     → "one request" → forwards everything
-Backend uses Transfer-Encoding → request ends at "0\r\n\r\n"
-                               → "GET /admin ..." is LEFTOVER in its buffer
-Next victim's request arrives  → glued after the leftover
-                               → backend runs GET /admin with the victim's cookies
-```
+![CL.TE smuggling](/img/desync-clte.svg)
 
-That leftover is exactly what `buf.subarray(idx + 4)` holds in my code: bytes waiting to become the next request. Smuggling is an attacker choosing what those bytes are, by making the proxy and backend disagree on where `idx` is.
+The leftover is exactly what `buf.subarray(idx + 4)` holds in my code: bytes waiting to become the next request. Smuggling is an attacker choosing what those bytes are.
+
+**What it gets you:**
+
+- bypass front-end access control (`/admin` blocked at the proxy, reachable via the backend)
+- steal other users' requests, cookies included
+- response queue poisoning (my second bug, at scale)
+- cache poisoning
+
+**Variants** differ only in who uses which header. CL.TE: proxy uses `Content-Length`, backend uses `Transfer-Encoding`. TE.CL: reverse. TE.TE: both support chunked, but one can be tricked into ignoring it with an obfuscated header.
 
 ---
 

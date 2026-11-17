@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="ui-monospace,Menlo,monospace" font-size="13">
+<rect width="760" height="420" rx="8" fill="#111"/>
+<text x="20" y="28" fill="#eee" font-weight="bold">CL.TE smuggling: two parsers, one byte stream</text>
+<rect x="20" y="44" width="180" height="40" fill="#1a1a1a" stroke="#888"/><text x="60" y="69" fill="#eee">attacker</text>
+<rect x="290" y="44" width="180" height="40" fill="#1f1a10" stroke="#e8a33d"/><text x="312" y="69" fill="#e8a33d">front-end proxy</text>
+<rect x="560" y="44" width="180" height="40" fill="#1a1a1a" stroke="#888"/><text x="610" y="69" fill="#eee">backend</text>
+<line x1="200" y1="64" x2="288" y2="64" stroke="#888"/><line x1="470" y1="64" x2="558" y2="64" stroke="#888"/>
+<text x="20" y="120" fill="#808080">bytes on the wire (one POST, as the attacker builds it):</text>
+<rect x="20" y="130" width="720" height="30" fill="#1a1a1a" stroke="#555"/>
+<text x="28" y="150" fill="#eee">POST / HTTP/1.1  Content-Length: 44  Transfer-Encoding: chunked  \r\n\r\n</text>
+<rect x="20" y="160" width="140" height="30" fill="#14202a" stroke="#4aa3ff"/><text x="28" y="180" fill="#4aa3ff">0\r\n\r\n</text>
+<rect x="160" y="160" width="580" height="30" fill="#2a1414" stroke="#ff6b6b"/><text x="168" y="180" fill="#ff6b6b">GET /admin HTTP/1.1  Host: x  ...  (smuggled)</text>
+<text x="20" y="225" fill="#e8a33d" font-weight="bold">proxy reads Content-Length: 44</text>
+<text x="20" y="245" fill="#e8a33d">body = the 44 bytes after headers (blue + red). One request. Forwards all of it.</text>
+<text x="20" y="285" fill="#4aa3ff" font-weight="bold">backend reads Transfer-Encoding: chunked</text>
+<text x="20" y="305" fill="#4aa3ff">"0\r\n\r\n" = last chunk. Request ends there.</text>
+<text x="20" y="325" fill="#ff6b6b">red bytes stay in the backend buffer = start of the NEXT request.</text>
+<text x="20" y="365" fill="#eee" font-weight="bold">victim's request arrives</text>
+<text x="20" y="385" fill="#ff6b6b">backend glues it after the leftover -> runs  GET /admin  with the victim's cookies</text>
+<text x="20" y="408" fill="#808080">same leftover as buf.subarray(idx + 4) in my framer. Attacker chooses its contents.</text>
+</svg>

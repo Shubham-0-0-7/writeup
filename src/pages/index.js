@@ -21,7 +21,7 @@ const FINDINGS = [
     what: 'Pwn Request: a pull_request_target workflow ran an untrusted fork\u2019s binary with a contents:write token. Code execution, token exfiltration.',
     id: 'GHSA-47v3-j88w-92f8',
     cve: 'CVE-2026-118762',
-    writeup: '/docs/pentesting/monkeytype-pwn-request',
+    writeup: '/docs/cve/monkeytype-pwn-request',
     url: 'https://github.com/monkeytypegame/monkeytype/security/advisories/GHSA-47v3-j88w-92f8',
     sev: 'critical · 9.3',
   },
@@ -94,7 +94,7 @@ export default function Home() {
   const t = useIST();
   const counts = useWriteupCounts();
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const series = [...WRITEUPS].sort((a, b) => (counts[b.dir] || 0) - (counts[a.dir] || 0));
+  const series = WRITEUPS;
 
   return (
     <Layout title="Pentester & bug hunter" description="Shubham Chhatbar: web app pentesting, bug bounty findings, CTF writeups.">

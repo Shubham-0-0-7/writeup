@@ -1,0 +1,8 @@
+{
+  "label": "HTTP Desync",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "Building an HTTP server on raw TCP, and the request smuggling bugs hiding in the parser"
+  }
+}

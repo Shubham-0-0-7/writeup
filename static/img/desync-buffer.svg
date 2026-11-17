@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="ui-monospace,Menlo,monospace" font-size="13">
+<rect width="760" height="330" rx="8" fill="#111"/>
+<text x="20" y="28" fill="#808080">same stream, two parsers:  [GET /one ....\r\n\r\n][GET /two ....\r\n\r\n]</text>
+<text x="20" y="62" fill="#ff6b6b" font-weight="bold">BUGGY: handle, never trim</text>
+<rect x="20" y="72" width="330" height="34" fill="#2a1414" stroke="#ff6b6b"/><text x="30" y="94" fill="#eee">GET /one ....\r\n\r\n</text>
+<rect x="350" y="72" width="330" height="34" fill="#1a1a1a" stroke="#555"/><text x="360" y="94" fill="#999">GET /two ....\r\n\r\n</text>
+<text x="20" y="128" fill="#ff6b6b">indexOf("\r\n\r\n") = end of /one, every time</text>
+<text x="20" y="148" fill="#ff6b6b">server thinks next request starts at byte 0 -> /one handled again, /two never reached</text>
+<text x="20" y="196" fill="#7fd67f" font-weight="bold">FIXED: trim + loop</text>
+<rect x="20" y="206" width="330" height="34" fill="#12241a" stroke="#555" stroke-dasharray="4"/><text x="30" y="228" fill="#666">/one handled, dropped</text>
+<rect x="350" y="206" width="330" height="34" fill="#12241a" stroke="#7fd67f"/><text x="360" y="228" fill="#eee">GET /two ....\r\n\r\n</text>
+<text x="20" y="262" fill="#7fd67f">buf = buf.subarray(idx + 4)   then search again</text>
+<text x="20" y="282" fill="#7fd67f">buffer always starts at the true start of the next request</text>
+<text x="20" y="316" fill="#808080">desync = parser's idea of "where a request starts" != reality</text>
+</svg>

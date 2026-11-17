@@ -1,5 +1,5 @@
 ---
-sidebar_position: 6
+sidebar_position: 1
 title: "CVE-2026-118762: Pwn Request in Monkeytype's CI"
 authors: [shubham]
 tags: [cve, github-actions, ci-cd, supply-chain, bug-bounty]
