@@ -47,6 +47,7 @@ const config = {
         {to: '/docs', label: 'writeups', position: 'right', activeBaseRegex: '^/docs'},
         {to: '/#projects', label: 'projects', position: 'right', activeBaseRegex: '^$a'},
         {to: '/art', label: 'art', position: 'right'},
+        {href: 'pathname:///Shubham_Chhatbar_Resume.pdf', label: 'resume', position: 'right', target: '_blank'},
       ],
     },
     footer: {
